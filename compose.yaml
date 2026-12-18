@@ -1,0 +1,52 @@
+
+services:
+  frontend:
+    build: ./frontend
+    image: mern-frontend:v2
+    container_name: mern-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - mern-network
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    image: mern-backend:v1
+    container_name: mern-backend
+    environment:
+      PORT: 5000
+      MONGO_URL: mongodb://database:27017/mernapp
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - mern-network
+    restart: unless-stopped
+
+  database:
+    image: mongo:8.0
+    container_name: mern-database
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - mern-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+networks:
+  mern-network:
+    external: true
+    name: mern-network
+
+volumes:
+  mongo-data:
+    external: true
+    name: mern-mongo-data
+
